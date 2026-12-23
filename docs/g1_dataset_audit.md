@@ -133,6 +133,26 @@ python3 -m embodied_audit audit ~/wbc_pico_new/data \
 未出现在表中的机器人会回退到 `configs/g1.yaml` 的全局 `camera_blur_thresholds`。
 这些阈值基于每个机型 2–9 个 episode 的小样本，属于初始标定，不代表全量最优值。
 
+## 扩大采样质检（`--frame-stride 5`，每 5 帧取 1 帧）
+
+为了验证更大范围扫描的能力，对 `wbc_pico_record` 最小的 50 个 episode 以及
+`wbc_pico_new` 全部 27 个 episode 做了步长 5 的质检：
+
+| 范围 | episode | good | warn | bad | 耗时 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `wbc_pico_record` 最小 50 个 | 50 | 41 | 9 | 0 | ~1.5 分钟 | flags：`blur:color_0=7`、`blur:color_2=1`、四路 frozen 各 1、`low_fps=1` |
+| `wbc_pico_new` 全部 | 27 | 21 | 5 | 1 | ~3.9 分钟 | 1 个损坏文件记为 `load_error`；`frozen:color_2=4`、其余三路各 2、`joint_speed:robot_q_current=1` |
+
+- 50 个 record episode 的跟踪误差中位 MAE：`robot_q_current->robot_q_desired` 0.0352、
+  `hand_state->hand_cmd` 0.0489、`ee_state->ee_state` 0.0602
+- `wbc_pico_new` 全部 26 个可读 episode 的 `hand_state->hand_cmd` 中位 MAE 为 0.0230
+- 注意：步长采样会跳过中间帧，时间戳断层判定会被禁用，瞬时关节速度峰值也会被平滑；
+  因此步长结果用于快速普查，不替代逐帧质检
+
+![50 episode 步长质检总览](assets/audit_overview_50ep.png)
+
+![wbc_pico_new 全部 episode 步长质检总览](assets/audit_overview_new_all.png)
+
 ![质检总览](assets/audit_overview.png)
 
 ![状态动作跟踪误差](assets/tracking_error.png)
@@ -142,6 +162,7 @@ python3 -m embodied_audit audit ~/wbc_pico_new/data \
 1. 全量索引可在一分钟内定位损坏文件、帧率异常和标签/磁盘不一致（5 个损坏 MCAP、大量陈旧标签）。
 2. 30 个样本的帧级质检耗时约 5 分钟，发现相机冻结、时间戳断层、低帧率、动作跳变等复核项；
    其中 `warn` 占多数，说明当前阈值偏保守，适合作为人工复核队列而不是直接丢弃。
-3. 全量质检前需要加入帧采样/步长参数，并按任务、机型扩大标定样本；同时把 `labels.json`
+3. 已加入 `--frame-stride` 帧采样并验证了 50 个 record episode + 全部 27 个 new episode 的扫描；
+   全量 445 个 record episode 仍需要更快的读取/解码策略，同时把 `labels.json`
    的人工复筛状态与自动质检结论合并成统一验收台账。
 4. 原始数据与图像不进入 Git；本仓库仅提交代码、聚合统计和图表。

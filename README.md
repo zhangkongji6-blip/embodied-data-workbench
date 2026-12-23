@@ -102,6 +102,9 @@ Calibration sample (30 episodes, all 7 robot/hand combos): good 7, warn 23, bad 
 - 跟踪误差中位 MAE：`robot_q_current->robot_q_desired` 0.0334、`hand_state->hand_cmd` 0.0275、`ee_state->ee_state` 0.0585
 - 发现 1 个 episode 四路相机全部冻结、1 个 episode 仅 4.16 fps 且有 27.8 s 时间戳空洞
 - 已按机器人/灵巧手建立逐相机清晰度阈值（7 个机型 profile，见 `configs/g1.yaml`）
+- **扩大采样验证**：`--frame-stride 5` 扫描 `wbc_pico_record` 最小 50 个 episode：
+  good 41 / warn 9 / bad 0（约 1.5 分钟）；扫描 `wbc_pico_new` 全部 27 个：
+  good 21 / warn 5 / bad 1（1 个损坏文件 `load_error`，约 3.9 分钟）
 - 详细记录、标定说明与图表见 [docs/g1_dataset_audit.md](docs/g1_dataset_audit.md)
 - 数据集卡片见 [docs/dataset_card.md](docs/dataset_card.md)
 
@@ -147,7 +150,8 @@ embodied-data-workbench/
 - [x] 逐帧质检 + 跟踪误差 + 合成数据测试（30 episode 试检）
 - [x] 按机型/相机标定清晰度阈值（7 个机器人 profile）
 - [x] 增加 `--frame-stride` 帧采样，降低大范围质检开销
-- [ ] 对全量 472 个 episode 执行帧级质检
+- [x] 用 `--frame-stride 5` 验证 50 个 record + 全部 27 个 new episode 的扫描
+- [ ] 对全量 445 个 record episode 执行更高效的帧级质检
 - [ ] HTML 数据集看板与筛选导出（LeRobot/HDF5 等）
 - [ ] 与 R1 Lite 管线共享统一 episode schema
 

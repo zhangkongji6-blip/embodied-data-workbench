@@ -65,13 +65,17 @@
 - 主要复核项：`joint_speed:robot_q_current`（20 个 episode）、相机冻结、时间戳断层（5 个）、
   低帧率（1 个）、`blur:color_2`（2 个）、`blur:color_0`（1 个）
 - 跟踪误差中位 MAE（20 个 `wbc_pico_record` 样本）：robot 0.0334、hand 0.0275、ee 0.0585
+- 扩大步长质检（`--frame-stride 5`）：`wbc_pico_record` 最小 50 个 episode
+  good 41 / warn 9 / bad 0；`wbc_pico_new` 全部 27 个 good 21 / warn 5 / bad 1
+  （1 个损坏 MCAP）；步长质检会跳过时间戳断层判定并平滑瞬时速度峰值
 - 逐相机/逐机器人标定阈值和典型案例详见 [g1_dataset_audit.md](g1_dataset_audit.md)
 
 ## 已知问题与限制
 
 1. **5 个损坏 MCAP**（约 3.5 GB），无法读取；详见盘点报告
 2. **大量标签缺失/过期**，不能直接将 `labels.json` 当数据清单
-3. 本次帧级质检仅覆盖 30 个样本，不是全量审计；全量帧级审计需要采样/步长策略
+3. 逐帧质检覆盖 30 个样本；步长 5 采样质检覆盖 50 个 record episode 与全部 27 个
+   new episode；全量 445 个 record episode 尚未做帧级质检
 4. 现有阈值为小样本初始标定（每个机型 2–9 个 episode），`warn` 偏多，适合人工复核队列
 5. 深度、触觉、音频字段在采样 episode 中未发现有效内容
 6. 原始数据可能包含现场环境、人员等画面信息，不应公开分发；公开产物仅限代码与聚合统计
