@@ -91,7 +91,10 @@ def _freeze_count(hashes: list[str], ok: list[bool], max_run: int) -> int:
     return frozen
 
 
-def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
+def audit_episode(
+    entry: EpisodeEntry, cfg: dict[str, Any], frame_stride: int = 1
+) -> dict[str, Any]:
+    frame_stride = max(1, int(frame_stride))
     q = cfg["quality"]
     profiles = q.get("robot_profiles", {}) or {}
     if entry.robot and isinstance(profiles, dict) and entry.robot in profiles:
@@ -110,6 +113,8 @@ def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
         "hand_vendor": entry.hand_vendor,
         "meta_date": entry.meta_date,
         "goal": entry.goal,
+        "frame_stride": frame_stride,
+        "source_frames": entry.frame_count,
         "status": "ok",
         "verdict": "bad",
         "bad_reasons": [],
@@ -127,7 +132,11 @@ def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
     try:
         with open(entry.path, "rb") as fh:
             reader = make_reader(fh)
+            raw_index = -1
             for _schema, channel, message in reader.iter_messages(topics=frame_topic):
+                raw_index += 1
+                if frame_stride > 1 and raw_index % frame_stride != 0:
+                    continue
                 try:
                     data = json.loads(message.data)
                 except Exception:  # noqa: BLE001
@@ -198,7 +207,8 @@ def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
     duration_s = max(0.0, (int(ts_arr[-1]) - int(ts_arr[0])) / 1e9)
     diffs_ns = np.diff(ts_arr)
     diffs = diffs_ns / 1e9
-    fps = (n_frames - 1) / duration_s if duration_s > 0 else 0.0
+    fps_source = entry.frame_count if entry.frame_count > 0 else n_frames
+    fps = fps_source / duration_s if duration_s > 0 else 0.0
     monotonic_violations = int(np.sum(diffs_ns < 0))
     duplicate_intervals = int(np.sum(diffs_ns == 0))
     gap_idx = np.nonzero(diffs_ns > max_gap_ns)[0]
@@ -212,7 +222,7 @@ def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
     max_gap_s = float(diffs.max()) if len(diffs) else 0.0
     idx_present = [i for i in frame_idx if isinstance(i, int)]
     idx_breaks = 0
-    if len(idx_present) == n_frames and n_frames > 1:
+    if frame_stride == 1 and len(idx_present) == n_frames and n_frames > 1:
         idx_breaks = int(np.sum(np.diff(np.asarray(idx_present)) != 1))
 
     result["duration_s"] = round(duration_s, 3)
@@ -238,7 +248,7 @@ def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
         warn_reasons.append("low_fps")
     if monotonic_violations > 0:
         bad_reasons.append("timestamp_non_monotonic")
-    if len(gap_idx) > 0:
+    if frame_stride == 1 and len(gap_idx) > 0:
         warn_reasons.append("timestamp_gap")
 
     for name in sorted(camera_data):
@@ -468,6 +478,7 @@ def audit_episodes(
     entries: list[EpisodeEntry],
     cfg: dict[str, Any],
     progress: bool = True,
+    frame_stride: int = 1,
 ) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     iterator: Any = entries
@@ -479,5 +490,5 @@ def audit_episodes(
         except Exception:  # noqa: BLE001
             iterator = entries
     for entry in iterator:
-        results.append(audit_episode(entry, cfg))
+        results.append(audit_episode(entry, cfg, frame_stride=frame_stride))
     return results

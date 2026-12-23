@@ -17,6 +17,7 @@ from .discover import (
     probe_episode,
 )
 from .report import write_audit_outputs, write_index_outputs
+from .synthetic import generate_synthetic_g1_dataset
 
 
 def _root(root_arg: str | None, cfg: dict) -> Path:
@@ -73,12 +74,22 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         entries = [
             probe_episode(p, root_path, cfg, label_files) for p in paths
         ]
-    results = audit_episodes(entries, cfg, progress=not args.no_progress)
+    results = audit_episodes(
+        entries,
+        cfg,
+        progress=not args.no_progress,
+        frame_stride=args.frame_stride,
+    )
     summary = summarize_audit(results, cfg)
     scope = (
         f"{len(results)} episodes selected by {args.select}"
         + (f", tasks={sorted(args.task)}" if args.task else ", all tasks")
         + (f", robots={sorted(args.robot)}" if args.robot else "")
+        + (
+            f", frame_stride={args.frame_stride}"
+            if args.frame_stride > 1
+            else ""
+        )
     )
     write_audit_outputs(results, summary, args.out, cfg, scope_note=scope)
     v = summary["verdicts"]
@@ -89,6 +100,15 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     if summary["flag_counts"]:
         print("Flags: " + ", ".join(f"{k}={n}" for k, n in summary["flag_counts"].items()))
     print(f"Output: {args.out}/ (report.md, summary.json, quality.csv, quality.jsonl)")
+    return 0
+
+
+def _cmd_synthetic(args: argparse.Namespace) -> int:
+    info = generate_synthetic_g1_dataset(args.out)
+    print(f"Wrote synthetic G1 dataset: {info['root']}")
+    print("Episodes:")
+    for path in info["episodes"]:
+        print(f"  {path}")
     return 0
 
 
@@ -122,7 +142,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="which episodes to pick when --limit is used",
     )
     p_audit.add_argument("--no-progress", action="store_true")
+    p_audit.add_argument(
+        "--frame-stride",
+        type=int,
+        default=1,
+        help="audit every Nth frame (faster; disables timestamp-gap warnings)",
+    )
     p_audit.set_defaults(func=_cmd_audit)
+
+    p_syn = sub.add_parser(
+        "synthetic", help="generate a synthetic G1 dataset (good/warn/corrupt episodes)"
+    )
+    p_syn.add_argument("out", help="output dataset directory")
+    p_syn.set_defaults(func=_cmd_synthetic)
     return parser
 
 

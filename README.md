@@ -56,7 +56,16 @@ python3 -m embodied_audit index ~/wbc_pico_new/data \
 python3 -m embodied_audit audit ~/wbc_pico_record/data/tasks \
   --config configs/g1.yaml --out runs/g1_audit_pilot --limit 20 --select smallest
 
-# 3) 测试（合成数据集）
+# 3) 无真机数据时生成合成数据集并体验全流程
+python3 -m embodied_audit synthetic runs/synthetic_g1
+python3 -m embodied_audit index runs/synthetic_g1 --config configs/g1.yaml --out runs/synthetic_index
+python3 -m embodied_audit audit runs/synthetic_g1 --config configs/g1.yaml --out runs/synthetic_audit
+
+# 4) 更大范围扫描可降低解码开销（每 N 帧抽检；跳过时间戳断层判定）
+python3 -m embodied_audit audit ~/wbc_pico_record/data/tasks \
+  --config configs/g1.yaml --out runs/g1_audit_strided --limit 50 --frame-stride 5
+
+# 5) 测试（合成数据集）
 python3 -m pytest -q
 ```
 
@@ -137,7 +146,8 @@ embodied-data-workbench/
 - [x] labels.json 一致性与损坏文件审计
 - [x] 逐帧质检 + 跟踪误差 + 合成数据测试（30 episode 试检）
 - [x] 按机型/相机标定清晰度阈值（7 个机器人 profile）
-- [ ] 增加采样/步长以支持全量帧级质检
+- [x] 增加 `--frame-stride` 帧采样，降低大范围质检开销
+- [ ] 对全量 472 个 episode 执行帧级质检
 - [ ] HTML 数据集看板与筛选导出（LeRobot/HDF5 等）
 - [ ] 与 R1 Lite 管线共享统一 episode schema
 
