@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "embodied-data-workbench"
+version = "0.1.0"
+description = "Dataset indexing, quality audit and curation tooling for the Unitree G1 teleoperation dataset"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+  "mcap>=1.2",
+  "numpy>=1.26",
+  "pandas>=2.0",
+  "opencv-python-headless>=4.8",
+  "matplotlib>=3.5",
+  "pyyaml>=6.0",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+embodied-audit = "embodied_audit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

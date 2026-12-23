@@ -1,0 +1,41 @@
+# Unitree G1 whole-body teleoperation dataset configuration.
+# Paths below are examples from the local collection host; override with --root.
+
+dataset:
+  root: ~/wbc_pico_record/data/tasks
+  mcap_glob: "*/*/*.mcap"
+  labels_filename: labels.json
+  meta_topic: /episode/meta
+  frame_topic: /whole_body/frame
+
+quality:
+  # Laplacian-variance blur thresholds per camera key (calibrated per camera).
+  default_blur_threshold: 80.0
+  camera_blur_thresholds:
+    color_0: 80.0
+    color_1: 80.0
+    color_2: 40.0
+    color_3: 8.0
+  brightness_range: [20.0, 235.0]
+  freeze_max_run: 5
+  max_gap_s: 1.0
+  min_fps: 15.0
+  max_joint_speed: 8.0
+  min_joint_speed_dt_s: 0.002
+  speed_checked_roles: [robot_q_current, hand_state]
+  min_decode_ok_ratio: 0.99
+  max_low_blur_ratio: 0.05
+  max_missing_camera_ratio: 0.02
+  # State/action tracking-error gate (episode mean absolute error).
+  max_tracking_mae: 0.25
+  # Episode considered static if max excursion of robot_q_current is below this.
+  static_motion_threshold: 0.02
+
+tracking_pairs:
+  robot_q_current: robot_q_desired
+  hand_state: hand_cmd
+  ee_state: ee_state
+
+output:
+  save_plots: true
+  top_worst: 10

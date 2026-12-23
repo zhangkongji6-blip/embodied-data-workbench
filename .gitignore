@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Raw datasets / generated reports (never commit raw robot data)
+data/
+runs/
+*.mcap
+
+# Local secrets / environment
+.env
+*.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
