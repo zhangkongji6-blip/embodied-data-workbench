@@ -4,6 +4,11 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .venv/
+.venv*/
+
+# LeRobot / Hugging Face caches and exported datasets
+hf_cache/
+lerobot_datasets/
 
 # Raw datasets / generated reports (never commit raw robot data)
 data/

@@ -69,6 +69,53 @@ python3 -m embodied_audit audit ~/wbc_pico_record/data/tasks \
 python3 -m pytest -q
 ```
 
+## LeRobot v3 数据集导出（ACT 训练前链路）
+
+需要独立的 Python ≥ 3.12 环境（LeRobot 0.7.1 要求）和 `lerobot[dataset]`；CPU 版 torch 即可：
+
+```bash
+python3 -m venv .venv-lerobot && source .venv-lerobot/bin/activate
+pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1 torchvision==0.24.1
+pip install "lerobot[dataset]==0.7.1" mcap pyyaml tqdm matplotlib pytest
+export PYTHONPATH="$PWD/src"
+export HF_HOME="$PWD/hf_cache"
+
+# 1) 对候选做逐帧复检，只留 verdict=good
+python3 -m embodied_audit audit ~/wbc_pico_record/data/tasks \
+  --config configs/g1.yaml --out runs/g1_audit_export_selection \
+  --task make_the_bed --robot "11944 brainco" --limit 12 --select smallest
+
+# 2) 导出 8 个 good episode 为 LeRobot v3 数据集
+python3 -m embodied_audit export-lerobot ~/wbc_pico_record/data/tasks \
+  --config configs/g1.yaml \
+  --quality-jsonl runs/g1_audit_export_selection/quality.jsonl \
+  --verdict good --task make_the_bed --robot "11944 brainco" \
+  --max-episodes 8 --select smallest --fps 10 \
+  --image-width 320 --image-height 240 \
+  --out runs/lerobot_g1_make_the_bed_subset \
+  --repo-id zhangkongji6-blip/g1_make_the_bed_act_subset \
+  --summary-out runs/lerobot_g1_make_the_bed_export.json
+```
+
+本机实测：**8/8 episode、2,120 帧、约 34 MB**，LeRobot 0.7.1 回读成功
+（`observation.state`/`action` 为 48 维，4 路视频 `3×240×320`）。
+数据集 schema、筛选依据和限制见 [docs/lerobot_dataset_card.md](docs/lerobot_dataset_card.md)。
+
+### ACT 模型输入 smoke test（CPU）
+
+```bash
+# 在 .venv-lerobot 中，使用导出的本地数据集
+python scripts/act_smoke.py \
+  --dataset-root runs/lerobot_g1_make_the_bed_subset \
+  --repo-id zhangkongji6-blip/g1_make_the_bed_act_subset
+```
+
+本机结果：加载 2,120 帧数据集，创建小尺寸 ACT policy（约 1,130 万参数），
+构造 `observation.images.color_0..3 [1,3,240,320]`、`observation.state [1,48]`、
+`action [1,8,48]` 的 batch，CPU 前向通过并返回 `l1_loss`（随机初始化下约 0.47，
+每次运行会有浮动）。
+这只是链路验证，不代表训练效果；正式训练需要 GPU 与更多 episode。
+
 输出：
 
 - 索引：`episodes.csv`、`episodes.jsonl`、`summary.json`、`report.md`、`episodes_by_task.png`、`episodes_by_robot.png`
@@ -124,9 +171,12 @@ embodied-data-workbench/
 │   ├── discover.py              # episode 发现、meta 读取、标签对账、全量索引
 │   ├── audit.py                 # 帧级质检与 state->action 跟踪误差
 │   ├── report.py                # CSV/JSON/Markdown 与图表输出
+│   ├── lerobot_export.py        # G1 MCAP → LeRobot v3 数据集导出
 │   ├── synthetic.py             # 合成 G1 MCAP 数据集（好/警告/损坏三类）
 │   ├── config.py / cli.py
-└── tests/test_audit.py          # 端到端测试
+├── scripts/act_smoke.py         # LeRobot 数据集 + ACT 前向 smoke test
+├── docs/lerobot_dataset_card.md # 导出子集的数据集卡片
+└── tests/                       # 端到端测试（含导出与抽样）
 ```
 
 ## 质量门禁口径

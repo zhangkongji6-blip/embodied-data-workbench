@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
+export = ["lerobot[dataset]==0.7.1"]
 
 [project.scripts]
 embodied-audit = "embodied_audit.cli:main"

@@ -110,11 +110,11 @@ def _write_episode(
             if lo <= t < hi:
                 skip_frame = True
         q = np.array(
-            [0.35 * np.sin(2 * np.pi * 0.4 * t + 0.2 * j) for j in range(12)],
+            [0.35 * np.sin(2 * np.pi * 0.4 * t + 0.2 * j) for j in range(36)],
             dtype=np.float64,
         )
-        hand = np.array([0.05 * np.sin(2 * np.pi * 0.3 * t + 0.1 * j) for j in range(4)])
-        ee = np.array([0.1 * np.sin(2 * np.pi * 0.2 * t + 0.1 * j) for j in range(3)])
+        hand = np.array([0.05 * np.sin(2 * np.pi * 0.3 * t + 0.1 * j) for j in range(12)])
+        ee = np.array([0.1 * np.sin(2 * np.pi * 0.2 * t + 0.1 * j) for j in range(12)])
         frame: dict[str, Any] = {
             "idx": k,
             "sample_time_ns": ns,
