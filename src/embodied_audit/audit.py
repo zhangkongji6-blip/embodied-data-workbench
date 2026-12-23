@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 from mcap.reader import make_reader
 
+from .config import deep_merge
 from .discover import EpisodeEntry
 
 
@@ -92,6 +93,9 @@ def _freeze_count(hashes: list[str], ok: list[bool], max_run: int) -> int:
 
 def audit_episode(entry: EpisodeEntry, cfg: dict[str, Any]) -> dict[str, Any]:
     q = cfg["quality"]
+    profiles = q.get("robot_profiles", {}) or {}
+    if entry.robot and isinstance(profiles, dict) and entry.robot in profiles:
+        q = deep_merge(q, profiles[entry.robot])
     frame_topic = cfg["dataset"]["frame_topic"]
     max_gap_ns = int(round(float(q["max_gap_s"]) * 1e9))
     min_dt_s = float(q["min_joint_speed_dt_s"])

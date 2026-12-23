@@ -30,6 +30,24 @@ quality:
   max_tracking_mae: 0.25
   # Episode considered static if max excursion of robot_q_current is below this.
   static_motion_threshold: 0.02
+  # Per-robot/hand camera blur profiles calibrated from pilot audits:
+  # threshold = max(5, 0.3 * median(per-episode blur p05)) on 2-9 episodes per robot.
+  # Unknown robots fall back to camera_blur_thresholds above.
+  robot_profiles:
+    "10266 brainco":
+      camera_blur_thresholds: {color_0: 136.4, color_1: 120.2, color_2: 21.4, color_3: 35.0}
+    "10266 inspire":
+      camera_blur_thresholds: {color_0: 130.3, color_1: 109.4, color_2: 38.8, color_3: 56.3}
+    "11944 brainco":
+      camera_blur_thresholds: {color_0: 43.3, color_1: 42.4, color_2: 15.9, color_3: 42.4}
+    "7297 inspire":
+      camera_blur_thresholds: {color_0: 46.7, color_1: 44.4, color_2: 44.7, color_3: 40.6}
+    "8525 brainco":
+      camera_blur_thresholds: {color_0: 60.7, color_1: 106.3, color_2: 126.8, color_3: 9.4}
+    "8720 brainco":
+      camera_blur_thresholds: {color_0: 76.6, color_1: 73.5, color_2: 25.2, color_3: 61.7}
+    "8730 inspire":
+      camera_blur_thresholds: {color_0: 156.8, color_1: 150.6, color_2: 36.2, color_3: 39.5}
 
 tracking_pairs:
   robot_q_current: robot_q_desired

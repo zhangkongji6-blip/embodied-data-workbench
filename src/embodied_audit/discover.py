@@ -237,7 +237,7 @@ def probe_episode(
 
 
 def _median(values: list[float]) -> float | None:
-    return float(statistics.median(values)) if values else None
+    return round(float(statistics.median(values)), 4) if values else None
 
 
 def summarize_index(
@@ -351,8 +351,8 @@ def summarize_index(
             "total_hours": round(sum(duration_values) / 3600, 2),
             "median_duration_s": _median(duration_values),
             "median_fps": _median(fps_values),
-            "min_fps": min(fps_values) if fps_values else None,
-            "max_fps": max(fps_values) if fps_values else None,
+            "min_fps": round(min(fps_values), 2) if fps_values else None,
+            "max_fps": round(max(fps_values), 2) if fps_values else None,
         },
         "tasks": by_task,
         "robots": by_robot,

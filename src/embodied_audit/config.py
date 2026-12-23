@@ -34,6 +34,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_missing_camera_ratio": 0.02,
         "max_tracking_mae": 0.25,
         "static_motion_threshold": 0.02,
+        # Optional per-robot/hand quality overrides, keyed by info.robot.
+        # Example: {"10266 inspire": {"camera_blur_thresholds": {"color_2": 38.8}}}
+        "robot_profiles": {},
     },
     "tracking_pairs": {
         "robot_q_current": "robot_q_desired",

@@ -48,19 +48,37 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         paths = [p for p in paths if p.relative_to(root_path).parts[0] in wanted]
     if not paths:
         raise AuditError("no episodes matched the task filter")
-    if args.select == "smallest":
-        paths.sort(key=lambda p: p.stat().st_size)
-    elif args.select == "largest":
-        paths.sort(key=lambda p: p.stat().st_size, reverse=True)
-    if not args.all:
-        paths = paths[: args.limit]
     label_files = load_label_files(root_path, cfg)
-    entries = [probe_episode(p, root_path, cfg, label_files) for p in paths]
+    if args.robot:
+        wanted_robots = set(args.robot)
+        entries = [
+            probe_episode(p, root_path, cfg, label_files) for p in paths
+        ]
+        entries = [e for e in entries if (e.robot or "") in wanted_robots]
+        if not entries:
+            raise AuditError("no episodes matched the robot filter")
+        if args.select == "smallest":
+            entries.sort(key=lambda e: e.size_bytes)
+        elif args.select == "largest":
+            entries.sort(key=lambda e: e.size_bytes, reverse=True)
+        if not args.all:
+            entries = entries[: args.limit]
+    else:
+        if args.select == "smallest":
+            paths.sort(key=lambda p: p.stat().st_size)
+        elif args.select == "largest":
+            paths.sort(key=lambda p: p.stat().st_size, reverse=True)
+        if not args.all:
+            paths = paths[: args.limit]
+        entries = [
+            probe_episode(p, root_path, cfg, label_files) for p in paths
+        ]
     results = audit_episodes(entries, cfg, progress=not args.no_progress)
     summary = summarize_audit(results, cfg)
     scope = (
         f"{len(results)} episodes selected by {args.select}"
         + (f", tasks={sorted(args.task)}" if args.task else ", all tasks")
+        + (f", robots={sorted(args.robot)}" if args.robot else "")
     )
     write_audit_outputs(results, summary, args.out, cfg, scope_note=scope)
     v = summary["verdicts"]
@@ -96,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--limit", type=int, default=20)
     p_audit.add_argument("--all", action="store_true", help="audit all matched episodes")
     p_audit.add_argument("--task", action="append", default=None, help="task name filter, repeatable")
+    p_audit.add_argument("--robot", action="append", default=None, help="robot/hand filter, repeatable")
     p_audit.add_argument(
         "--select",
         choices=["smallest", "largest", "first"],
